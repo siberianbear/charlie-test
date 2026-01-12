@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebApp v.0.1</title>
+    <link rel="stylesheet" href='styles.css'>
+    <script src="jquery.js"></script>
+</head>
+<body>
+    <div class="wrapper">
+        
+        <div id="loader">
+            <img src="nyan_cat.webp" alt="">
+        </div>
+        
+        <div class="title">WebApp v.0.4</div>
+
+        <div class="row divider"></div>
+
+        <div class="row">
+            <h5>Step 1 [upload XLS-file with 'Stock check' & 'Supply item code']</h5>
+        </div>
+
+        <div>
+            <input type="file" name="uploadXLS" id="uploadXLS" />
+            <button onclick="uploadXLS()">Upload XLS</button>
+        </div>
+
+        <div class="row divider"></div>
+
+        <div class="row">
+            <h5>Step 2 [checking stock]</h5>
+        </div>
+
+        <div class="row buttons">
+            <div style="padding-left: 23px">
+                <button onclick="checkStock()">Check Stock</button>
+            </div>
+            <div id="stockfileURL"></div>
+        </div>
+
+        <div class="row divider"></div>
+
+        <div class="row">
+            <h5>Step 3 [upload prepared CSV-file]</h5>
+        </div>
+
+        <div>
+                <input type="file" name="uploadCSV" id="uploadCSV" />
+                <button onclick="uploadCSV()">Upload CSV</button>
+        </div>
+
+        <div class="row divider"></div>
+
+        <div class="row">
+            <h5>Step 4 [process export]</h5>
+        </div>
+
+        <div class="row">
+            <div style="float: right">
+                <button onclick="process_export()">Process export</button>
+            </div>
+        </div>
+
+                <div class="row divider"></div>
+
+        <div class="row">
+            <h5>Step 5 [prepare your order]</h5>
+        </div>
+
+        <div class="row">
+            <div class="label">Select Warehouse:</div>
+            <div>
+                <select name="warehouses" id="warehouse_num">
+                    <option value="1">1 Seattle</option>
+                    <option value="2">2 Cincinatti</option>
+                    <option value="3">3 Dallas</option>
+                    <option value="4">4 Reno</option>
+                    <option value="5" selected>5 Robbinsville</option>
+                    <option value="6">6 Jacksonville</option>
+                    <option value="7">7 Minneapolis</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="label">How many orders to place:</div>
+            <div>
+                <input value="1" style="width: 40px" type="number" name="" id="orders_num">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="label">Select environment:</div>
+            <div>
+                <select name="environment" id="environment">
+                    <option value="0">TEST</option>
+                    <option value="1">LIVE</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <div>
+                <button onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+
+        <div class="console">
+            Status area:
+            <textarea name="" id="output" cols="30" rows="2"></textarea>
+        </div>
+
+    </div>
+
+
+    <script>
+
+        function placeOrder() {
+            const orders = $('#orders_num').val();
+            const warehouseNumber= document.getElementById("warehouse_num").value
+            const environment = document.getElementById("environment").value
+
+
+            let loader = document.getElementById("loader")
+            loader.style.display = "flex"
+
+            console.log(localStorage.getItem("uploaded_entity_brands"))
+            console.log(localStorage.getItem("uploaded_stock_and_supply"))
+        
+          $.ajax({
+                      url: "/order",
+                      type: "POST",
+                      data: {
+                        orderNum: orders,
+                        warehouseNumber: warehouseNumber,
+                        environment: environment,
+                        entity_brands_uploaded_file: localStorage.getItem("uploaded_entity_brands"),
+                    }
+                  }).done(function(response) {
+                    console.log("removing uploaded_entity_brands and uploaded_stock_and_supply from localStorage")
+                    localStorage.removeItem("uploaded_entity_brands");
+                    localStorage.removeItem("uploaded_stock_and_supply");
+
+                    document.getElementById("uploadXLS").value = null
+                    document.getElementById("uploadCSV").value = null
+
+                    loader.style.display = "none"
+                    response =response.result;
+                         $.each(response,function(key,val){
+                            document.getElementById("output").textContent = val
+                        });
+                    });
+        };
+
+
+        function process_export() {
+
+            console.log("process export is launched")
+
+            const orders = $('#orders_num').val();
+            const warehouseNumber= document.getElementById("warehouse_num").value
+
+            let loader = document.getElementById("loader")
+            loader.style.display = "flex"
+
+            $.ajax({
+                      url: "/process_export",
+                      type: "POST",
+                        data: {
+                        orderNum: orders,
+                        warehouseNumber: warehouseNumber,
+                        entity_brands_uploaded_file: localStorage.getItem("uploaded_entity_brands"),
+
+                    }
+                  }).done(function(response) {
+                    response =response.result;
+                         $.each(response,function(key,val){
+                        document.getElementById("output").textContent = val
+                        });
+                    loader.style.display = "none"
+                    });
+        }
+
+        function checkStock() {
+
+            console.log("checking stock")
+
+            let loader = document.getElementById("loader")
+            loader.style.display = "flex"
+        
+          $.ajax({
+                      url: "/check_stock",
+                      type: "POST",
+                  }).done(function(response) {
+
+                    response =response.result;
+                         $.each(response,function(key,val){
+                        document.getElementById("output").textContent = val
+                        });
+                    loader.style.display = "none"
+                    $('#stockfileURL').append("<a href='OUTPUTS/stock_check_NEW_Output.csv'>Prepared output file</a>");
+                    });
+        };
+
+        function uploadXLS() {
+
+            let loader = document.getElementById("loader")
+            loader.style.display = "flex"
+
+            let input = document.getElementById("uploadXLS")
+            let form_data = new FormData();
+            form_data.append('file', input.files[0]);
+
+            $.ajax({
+                type: 'POST',
+                url:  '/upload',
+                data: form_data,
+                contentType: false,
+                cache: false,
+                processData: false,
+                success: function(data) {
+                    console.log('Successfully uploaded XLS!', data.result.output);
+                },
+              }).done(function(response) {
+
+                    localStorage.setItem("uploaded_stock_and_supply", input.files[0].name);
+
+                    response =response.result;
+                         $.each(response,function(key,val){
+                            document.getElementById("output").textContent = val
+                        });
+
+                    loader.style.display = "none"
+                    });
+        };
+
+        function uploadCSV() {
+
+            let loader = document.getElementById("loader")
+            loader.style.display = "flex"
+
+            let input = document.getElementById("uploadCSV")
+            let form_data = new FormData();
+            form_data.append('file', input.files[0]);
+
+            $.ajax({
+                type: 'POST',
+                url:  '/upload',
+                data: form_data,
+                contentType: false,
+                cache: false,
+                processData: false,
+                success: function(data) {
+                    console.log('Successfully uploaded CSV!', data.result.output);
+                },
+              }).done(function(response) {
+                    localStorage.setItem("uploaded_entity_brands", input.files[0].name);
+                    response =response.result;
+                         $.each(response,function(key,val){
+                            document.getElementById("output").textContent = val
+                        });
+
+                    loader.style.display = "none"
+
+                    });
+
+        };
+
+    </script>
+
+</body>
+</html>
